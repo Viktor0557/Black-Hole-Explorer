@@ -1,0 +1,5 @@
+1. Mit akarok modellezni? (fizikai jelenség)
+2. Milyen adatok írják le ezt? (állapot)
+3. Mi változtatja meg ezeket az adatokat? (kölcsönhatások)
+4. Milyen sorrendben történnek a változások? (adatfolyam)
+5. Honnan fogom tudni, hogy jól működik? (teszt vagy megfigyelés)
