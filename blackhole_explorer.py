@@ -118,7 +118,7 @@ class Engine:
           position=Vector(200, 200),
           velocity=Vector(0, 0),
           acceleration=Vector(0, 0),
-          mass = 2000,
+          mass = 2000000,
                 radius= 100,
       force=Vector(0, 0)
         )
@@ -197,16 +197,15 @@ class Engine:
 
     self.bodies = [
       earth,
-      planet,
-      moon,
-      asteroid,
-      mars,
-      jupiter,
-      pluto,
-      minerve,
+      # planet,
+      # moon,
+      # asteroid,
+      # mars,
+      # jupiter,
+      # pluto,
+      # minerve,
       blackHole
     ]
-    self.deltaTime = 0.0016
     self.physics = Physics()
     for i in self.bodies:
       if i is blackHole:
@@ -262,11 +261,15 @@ class Render:
     font = pygame.font.SysFont(None, 18)  # Alapértelmezett betűtípus, 36 px
     
     debug = False
+    simTime = 0
+    all_r = []
+    accumulate = 0
+    deltaTime = 0.001
+    
     while running:
-      
+      elapsed = clock.tick(60) / 1000
       movement = Vector(0, 0)
       keys = pygame.key.get_pressed()
-      deltaTime = clock.tick(60) / 1000
       if keys[pygame.K_w]:
         movement = movement.add(Vector(0, -10))
       if keys[pygame.K_s]:
@@ -280,15 +283,26 @@ class Render:
       else:
         debug = False
       if keys[pygame.K_SPACE]:
-        engine.update(10)
+        engine.update(1)
         
       camera.position = camera.position.add(movement)
       for event in pygame.event.get():
         if event.type == pygame.QUIT:
           running = False
-      engine.update(deltaTime)
+      accumulate += elapsed
+      while accumulate >= deltaTime:
+        print("Elég Idő")
+        engine.update(deltaTime)
+        accumulate -= deltaTime
+        print("acc", accumulate)
+        print("deltaTime", deltaTime)
+        print("clock", elapsed)
         
-      screen.fill(bg)
+        direction = engine.bodies[1].position.subtract(engine.bodies[0].position)
+        direction = direction.length()
+        all_r.append(direction)
+        simTime += deltaTime
+        screen.fill(bg)
       for i in engine.bodies:
         moveCam = camera.convertPos(i.position)
         normAcc = i.acceleration.normalize()  
@@ -333,9 +347,12 @@ class Render:
                            , 3)
         
         pygame.draw.circle(screen, (0, 0, 0), [moveCam.x, moveCam.y], i.radius)
+      # print(simTime)
+      if simTime >= 100:
+        print(f"Jelenlegi idő: {deltaTime} \nMinimum: {min(all_r)} \nMaximum: {max(all_r)}")
+        break
       pygame.display.update()
-        
-
+      
 Render().make_window()
 
 # position = Body(0, 0)
