@@ -1,8 +1,7 @@
 from math import sqrt
 import time
-from time import perf_counter
 import pygame
-
+import time
 start = time.perf_counter()
 
 def strength(g, source, dist):
@@ -38,7 +37,12 @@ class Vector:
     return addedVec
   def divide(self, number):
     return Vector(self.x / number, self.y / number)
-
+  def multiplyVectors(self, number):
+      x = self.x * number.x
+      y = self.y * number.y
+      multiplied = Vector(x, y)
+      return multiplied
+  
 class Physics:
   def gravityAcc(self, source: Vector, target: Vector, mass):
     if source.x != target.x or source.y != target.y:
@@ -82,7 +86,7 @@ class Physics:
       return planetBody.velocity
     else:
       return Vector(0, 0)
-    
+        
 class Body:
   def __init__(self, position: Vector, velocity: Vector, acceleration: Vector, force: Vector, name, mass, radius):
     self.name = name
@@ -113,104 +117,90 @@ class Body:
 
 class Engine:
   def __init__(self):
-    blackHole = Body(
-      name="Black Hole",
-          position=Vector(200, 200),
-          velocity=Vector(0, 0),
-          acceleration=Vector(0, 0),
-          mass = 2000000,
-                radius= 100,
-      force=Vector(0, 0)
-        )
+    sun = Body(
+    name="Sun",
+    position=Vector(0, 0),
+    velocity=Vector(0, 0),
+    acceleration=Vector(0, 0),
+    mass=100000,
+    radius=30,
+    force=Vector(0, 0)
+    )
+
+    mercury = Body(
+        name="Mercury",
+        position=Vector(80, 0),
+        velocity=Vector(0, 35),
+        acceleration=Vector(0, 0),
+        mass=1,
+        radius=4,
+        force=Vector(0, 0)
+    )
+
+    venus = Body(
+        name="Venus",
+        position=Vector(130, 0),
+        velocity=Vector(0, 27),
+        acceleration=Vector(0, 0),
+        mass=2,
+        radius=5,
+        force=Vector(0, 0)
+    )
+
     earth = Body(
-      name="earth",
-      position=Vector(2, 5), # 1, -15
-      velocity=Vector(1, 0), # 4, -5
-      acceleration=Vector(0, 0),
-      mass = 10,
-      radius= 10,
-      force=Vector(0, 0)
+        name="Earth",
+        position=Vector(180, 0),
+        velocity=Vector(0, 23.57),
+        acceleration=Vector(0, 0),
+        mass=3,
+        radius=6,
+        force=Vector(0, 0)
     )
-    planet = Body(
-      name="planet",
-          position=Vector(1, 20),
-          velocity=Vector(2, 1),
-          acceleration=Vector(0, 0),
-      mass = 20,
-            radius= 10,
-      force=Vector(0, 0)
-        )
-    moon = Body(
-      name="moon",
-      position=Vector(30, 70),
-      velocity=Vector(0, 100),
-      acceleration=Vector(0, 0),
-      mass = 10,
-            radius= 10,
-      force=Vector(0, 0)
-    )
-    asteroid = Body(
-      name="asteroid",
-          position=Vector(40, 80),
-          velocity=Vector(0, 20),
-          acceleration=Vector(0, 0),
-          mass = 10,
-                radius= 51,
-      force=Vector(0, 0)
-        )
+
     mars = Body(
-          name="mars",
-          position=Vector(50, 150),
-          velocity=Vector(0, 50),
-          acceleration=Vector(0, 0),
-          mass = 20,
-                radius= 151,
-      force=Vector(0, 0)
-        )
+        name="Mars",
+        position=Vector(230, 0),
+        velocity=Vector(0, 20.84),
+        acceleration=Vector(0, 0),
+        mass=2,
+        radius=5,
+        force=Vector(0, 0)
+    )
+
     jupiter = Body(
-      name="jupiter",
-          position=Vector(60, 200),
-          velocity=Vector(15, 1),
-          acceleration=Vector(0, 0),
-          mass = 10,
-                radius= 17,
-      force=Vector(0, 0)
-        )
-    pluto = Body(
-      name="pluto",
-          position=Vector(80, 350),
-          velocity=Vector(0.01, 0.01),
-          acceleration=Vector(0, 0),
-          mass = 30,
-                radius= 30,
-      force=Vector(0, 0)
-        )
-    minerve = Body(
-      name="minerve",
-          position=Vector(0, 0),
-          velocity=Vector(0, 0),
-          acceleration=Vector(0, 0),
-          mass = 10,
-                radius= 11,
-      force=Vector(0, 0)
-        )
+    name="Jupiter",
+    position=Vector(400, 0),
+    velocity=Vector(10, 0),
+    acceleration=Vector(0, 0),
+    mass=1,
+    radius=12,
+    force=Vector(0, 0)
+    )
+
+    saturn = Body(
+        name="Saturn",
+        position=Vector(550, 0),
+        velocity=Vector(0, 0),
+        acceleration=Vector(0, 0),
+        mass=1,
+        radius=10,
+        force=Vector(0, 0)
+    )
 
     self.bodies = [
-      earth,
-      # planet,
-      # moon,
-      # asteroid,
+      # earth,
+      # sun,
+      # mercury,
+      # venus,
       # mars,
-      # jupiter,
-      # pluto,
-      # minerve,
-      blackHole
+      jupiter,
+      saturn,
     ]
     self.physics = Physics()
-    for i in self.bodies:
-      if i is blackHole:
-        continue
-      i.velocity = self.physics.calculateOrbit(blackHole, i)
+    # for i in self.bodies:
+    #   if i is sun:
+    #     continue
+    #   i.velocity = self.physics.calculateOrbit(sun, i) #!! feketelyuk közti gravitálás, vissza kapcsolni teszt után
   def calcAllPlanet(self):
     steps = 0
     for s in self.bodies:  # test gyorsulás számítása
@@ -229,9 +219,100 @@ class Engine:
     self.calcAllPlanet()
     for pos in self.bodies:
       pos.acceleration = pos.force.divide(pos.mass)
-    for pos in self.bodies: # ! Külön a mozgás számítás
-      pos.update(deltaTime)
+    collisionTime, s, t = self.detectCollision(deltaTime)
+    if collisionTime is None: # Ha nincs ütközés
+      for pos in self.bodies:
+        pos.update(deltaTime)
+    else:
+      remainingTime = deltaTime - collisionTime
+      distance = t.position.subtract(s.position)
+      direction = distance.normalize() # t=0.1,0
+      print(direction)
+      for pos in self.bodies:
+        pos.update(collisionTime)
+
+      relativeVelocity = t.velocity.subtract(s.velocity)
+                
+      # A relatív sebességből az ütközés irányába eső rész
+      relativeSpeedAlongNormal = (relativeVelocity.x * direction.x + 
+                                relativeVelocity.y * direction.y)
       
+      j = (-(1 + 1) * relativeSpeedAlongNormal) / (1/s.mass + 1/t.mass) # Ütközés lökésének nagysága
+      impulse = direction.multiply(j)
+      velocityChangeT = impulse.divide(t.mass)
+      velocityChangeS = impulse.divide(s.mass)
+      svelocity = s.velocity.subtract(velocityChangeS)
+      tvelocity = t.velocity.add(velocityChangeT)
+      t.velocity = tvelocity
+      s.velocity = svelocity
+      
+      for pos in self.bodies:
+        pos.update(remainingTime)
+      
+  def detectCollision(self, deltaTime):
+    steps = 0
+    for s in self.bodies:  # test gyorsulás számítása
+      for t in self.bodies[steps:]: # melyik testre számoljuk a gravitációt
+        if t is s:
+          continue
+        else:
+          collisionTime = None
+          distance = t.position.subtract(s.position)
+          
+          # A két test egymáshoz viszonyított sebessége
+          relativeVelocity = t.velocity.subtract(s.velocity)
+          
+          a = relativeVelocity.x**2 + relativeVelocity.y**2
+          b = 2 * (
+              distance.x * relativeVelocity.x +
+              distance.y * relativeVelocity.y
+          )
+          c = (
+              distance.x**2 +
+              distance.y**2 -
+              (s.radius + t.radius)**2
+          )
+          
+          # Megnézzük, van-e olyan időpont, amikor a két test pontosan összeér.
+          discriminant = b**2 - 4 * a * c 
+          if discriminant >= 0:
+            t1 = (-b - sqrt(discriminant)) / (2 * a)
+            t2 = (-b + sqrt(discriminant)) / (2 * a)
+
+            # print("t1:", t1)
+            # print("t2:", t2)
+            validTimes = [] # ide gyűjtjük azt a t-t amelyik megfelel
+            if 0 <= t1 <= deltaTime: 
+              # nem lehet negatív mert akkor már megtörtént az ütközés
+              validTimes.append(t1)
+
+            if 0 <= t2 <= deltaTime:
+              validTimes.append(t2)
+
+            if validTimes:
+              collisionTime = min(validTimes)
+            
+              return collisionTime, s, t
+      steps += 1
+      
+    return None, None, None
+            
+  
+  def calculateMonumentEnergy(self):
+    # 1. Kiszámolom az impulzust:
+    # sourceP = s.velocity.multiply(s.mass)
+    # targetP = t.velocity.multiply(t.mass)
+    # # 2. Impulzus megmaradás, p₁ + p₂ = p₁' + p₂'
+    # totalPulse = sourceP.add(targetP)  
+    # # 3. Mozgási energia
+    # sourceSquareVel = s.velocity.x**2 + s.velocity.y**2 # -100
+    # targetSquareVel = t.velocity.x**2 + t.velocity.y**2 # 100
+    # sourceE = 1/2 * s.mass * sourceSquareVel # elvárt kimenet - 500
+    # targetE = 1/2 * t.mass * targetSquareVel # elvárt kimenet 5000
+    # # 4. Rugalmas ütközésnél:
+    # totalEnergy = sourceE + targetE # elvárt kimenet 4500 
+    pass
+  
 class Camera:
   def __init__(self):
     self.position = Vector(0, 0)
@@ -251,7 +332,7 @@ class Render:
     pygame.display.set_caption("Hello Pygame")
     running = True
     engine = Engine()
-    bg = (255, 250, 25)
+    bg = (1, 1, 1)
     camera = Camera()
     
     clock = pygame.time.Clock()
@@ -262,7 +343,6 @@ class Render:
     
     debug = False
     simTime = 0
-    all_r = []
     accumulate = 0
     deltaTime = 0.001
     
@@ -290,23 +370,19 @@ class Render:
         if event.type == pygame.QUIT:
           running = False
       accumulate += elapsed
+      
       while accumulate >= deltaTime:
-        print("Elég Idő")
+        # print("Elég Idő")
         engine.update(deltaTime)
         accumulate -= deltaTime
-        print("acc", accumulate)
-        print("deltaTime", deltaTime)
-        print("clock", elapsed)
-        
-        direction = engine.bodies[1].position.subtract(engine.bodies[0].position)
-        direction = direction.length()
-        all_r.append(direction)
+        # print("acc", accumulate)
+        # print("deltaTime", deltaTime)
+        # print("clock", elapsed)
         simTime += deltaTime
         screen.fill(bg)
       for i in engine.bodies:
         moveCam = camera.convertPos(i.position)
         normAcc = i.acceleration.normalize()  
-        
         if debug:
           # texts
           # GRAV
@@ -346,11 +422,8 @@ class Render:
                            (moveCam.x + ((i.radius * normAcc.x) * 2), moveCam.y + ((i.radius * normAcc.y) * 2))
                            , 3)
         
-        pygame.draw.circle(screen, (0, 0, 0), [moveCam.x, moveCam.y], i.radius)
+        pygame.draw.circle(screen, (159, 193, 100), [moveCam.x, moveCam.y], i.radius)
       # print(simTime)
-      if simTime >= 100:
-        print(f"Jelenlegi idő: {deltaTime} \nMinimum: {min(all_r)} \nMaximum: {max(all_r)}")
-        break
       pygame.display.update()
       
 Render().make_window()
